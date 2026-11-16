@@ -31,6 +31,6 @@ def apply(html):
         policy = policy.replace("connect-src 'none'", 'connect-src ' + NETWORK)
         html = html.replace('</head>', f'<meta name="yandex-metrika-id" content="{counter}">\n</head>')
         html = html.replace('<script src="./app.js', '<script src="./analytics.js?v=20261105" defer></script>\n<script src="./app.js', 1)
-        disclosure = '<!-- analytics-info:start --><section class="legal-info"><h3>Статистика посещений</h3><p class="dialog-copy">Мы используем Яндекс Метрику для анализа посещаемости и нажатий в меню. Сервис может обрабатывать IP-адрес, cookies, сведения об устройстве и посещениях. Запись сессий (Вебвизор) в коде сайта отключена. <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener noreferrer">Политика конфиденциальности Яндекса</a>.</p></section><!-- analytics-info:end -->'
+        disclosure = '<!-- analytics-info:start --><section class="legal-info"><h3>Статистика посещений</h3><p class="dialog-copy">Мы используем Яндекс Метрику для анализа посещаемости и нажатий в меню. Сервис может обрабатывать IP-адрес, cookies, сведения об устройстве и посещениях. <a href="https://yandex.ru/legal/confidential/" target="_blank" rel="noopener noreferrer">Политика конфиденциальности Яндекса</a>.</p></section><!-- analytics-info:end -->'
         html = html.replace('\n</dialog>\n<!-- site-info:end -->', disclosure + '\n</dialog>\n<!-- site-info:end -->', 1)
     return re.sub(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*(">)', lambda m: m[1]+policy+m[2], html, count=1)

@@ -1,0 +1,11 @@
+/* Winter snow and diffuse logo lighting from the approved v10 design. */
+.brand{position:relative;padding-top:48px;isolation:isolate}
+@media(max-width:600px){.brand{padding-top:44px}}
+.winter-snow{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+.snow-title-surface{display:block;position:relative}
+.settled-snow{position:absolute;overflow:visible;pointer-events:none;z-index:2;stroke:none;filter:drop-shadow(0 .7px .65px rgba(105,128,149,.22))}
+.snow-logo-button{position:relative;display:block;width:fit-content;padding:0;border:0;background:transparent;margin:0 auto;cursor:pointer;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.snow-logo-button .brand-mark{position:relative;z-index:1}
+/* A diffuse warm pool anchored behind the lower half of the original logo. */
+.snow-logo-button::before{content:"";position:absolute;left:50%;top:54px;transform:translate(-50%,-50%);width:min(80vw,360px);height:230px;z-index:-1;pointer-events:none;filter:blur(12px);background:radial-gradient(ellipse 28% 25% at 50% 46%,rgba(255,216,159,.32),rgba(255,227,188,.12) 55%,transparent 100%),radial-gradient(ellipse at 50% 52%,rgba(247,222,193,.31),rgba(252,240,225,.20) 40%,transparent 72%)}
+.snow-logo-button:focus-visible{outline:2px solid var(--red);outline-offset:4px;border-radius:4px}
