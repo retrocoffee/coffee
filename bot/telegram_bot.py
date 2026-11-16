@@ -33,6 +33,7 @@ REPLY_ACTIONS = {
     'ℹ О кофейне': 'site',
     '⚙ Генерация': 'generation-settings',
     '🎠 Карусель': 'carousel',
+    '❄️ Зимний дизайн': 'winter',
 }
 
 
@@ -224,7 +225,7 @@ class Bot:
                     [{'text': '🏠 Главное меню'}, {'text': '📥 Массовая загрузка'}],
                     [{'text': '🕘 История меню'}, {'text': '✖ Отмена'}],
                     [{'text': 'ℹ О кофейне'}, {'text': '⚙ Генерация'}],
-                    [{'text': '🎠 Карусель'}],
+                    [{'text': '🎠 Карусель'}, {'text': '❄️ Зимний дизайн'}],
                 ],
                 'resize_keyboard': True,
                 'is_persistent': True,
@@ -352,6 +353,7 @@ class Bot:
                     ('ℹ Сведения о кофейне', ('site',)), ('📥 Массовая загрузка', ('bulk-mode',)),
                     ('＋ Раздел', ('input', 'section-add')), ('🕘 История меню', ('history', 0)),
                     ('↩ Отменить последнюю правку меню', ('undo-menu',)),
+                    ('❄️ Зимний дизайн', ('winter',)),
                     ('🎃 Сезонное оформление', ('season',)),
                     ('↻ Опубликовать повторно', ('deploy',))]
         self.send(uid, 'Управление меню\nВыберите раздел. 🙈 — скрыт с сайта.\n/start — обновить меню, /cancel — отменить ввод.', buttons)
@@ -725,6 +727,53 @@ class Bot:
         result = self.telegram_request('sendDocument', body, f'multipart/form-data; boundary={boundary}')
         self.documents.setdefault(uid, []).append(result['message_id'])
 
+    def winter_show(self, uid, fresh=False, notice='', retry=False):
+        self.cancel_generation(uid)
+        state = self.sessions[uid]
+        state.pop('input', None)
+        if fresh or 'winter_base' not in state:
+            git('fetch', 'origin', 'main')
+            git('merge', '--ff-only', 'FETCH_HEAD')
+            state['winter_base'] = copy.deepcopy(season.load())
+        enabled = state['winter_base'].get('winter', True)
+        text = ('❄️ Зимний дизайн\n\nСохранённое состояние: '
+                + ('включён' if enabled else 'выключен')
+                + '\n\nМелкий снег падает 5 секунд и остаётся на логотипе и названии.'
+                + '\nСнег можно стряхнуть нажатием на логотип или встряхиванием телефона.'
+                + '\nПод логотипом — мягкий тёплый свет.'
+                + '\n\nКнопка сохраняет настройку и запускает публикацию сайта.'
+                + '\nИзменение появится после публикации и обновления страницы.'
+                + '\nМеню, цены и карусель сохранятся.')
+        if notice:
+            text += '\n\n' + notice
+        buttons = [('⛔ Выключить зимний дизайн' if enabled else '✅ Включить зимний дизайн', ('winter-set', not enabled))]
+        if retry:
+            buttons.append(('↻ Опубликовать повторно', ('deploy',)))
+        buttons += [('↻ Обновить статус', ('winter',)), ('← Главное меню', ('home',))]
+        self.send(uid, text, buttons)
+
+    def winter_set(self, uid, enabled, update_id):
+        if type(enabled) is not bool:
+            raise ValueError('Неизвестное состояние зимнего дизайна.')
+        state = self.sessions[uid]
+        if 'winter_base' not in state:
+            raise ValueError('Откройте «Зимний дизайн» заново.')
+        config = copy.deepcopy(state['winter_base'])
+        config['winter'] = enabled
+        changed = season.publish(config, state['winter_base'], update_id, git)
+        state['winter_base'] = config
+        retry = False
+        if changed:
+            try:
+                dispatch()
+                notice = 'Настройка сохранена. Публикация запущена; обычно она занимает несколько минут.'
+            except Exception:
+                retry = True
+                notice = 'Настройка сохранена, но публикация не запустилась. Нажмите «Опубликовать повторно».'
+        else:
+            notice = 'Это состояние уже сохранено.'
+        return self.winter_show(uid, notice=notice, retry=retry)
+
     def season_show(self, uid, fresh=False):
         state = self.sessions[uid]
         if fresh or 'season_draft' not in state:
@@ -1027,6 +1076,8 @@ class Bot:
         if op == 'site' or op.startswith('site-'):
             return self.site_action(uid, op, args, update_id)
         if op == 'menu-preview': return self.menu_preview(uid)
+        if op == 'winter': return self.winter_show(uid, fresh=True)
+        if op == 'winter-set': return self.winter_set(uid, args[0], update_id)
         if op == 'season': return self.season_show(uid, fresh=True)
         if op == 'season-toggle':
             state = self.sessions[uid]

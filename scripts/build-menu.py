@@ -8,6 +8,7 @@ from scripts.carousel import render_carousel
 from bot.site import load as load_site
 from scripts.site import render_site
 from scripts import seasonal
+from scripts.winter import apply as apply_winter
 from bot import season
 from scripts.analytics import apply as apply_analytics
 from bot.responsive import build as build_responsive
@@ -41,4 +42,4 @@ else:
     html, count = re.subn('<div class="end-line" aria-hidden="true"></div>', lambda _: footer, html)
 if count != 1:
     raise SystemExit('Expected exactly one site-info block in public/index.html')
-page.write_text(apply_analytics(html))
+page.write_text(apply_analytics(apply_winter(html, season.winter_enabled())))

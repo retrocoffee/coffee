@@ -10,6 +10,8 @@ PATH = Path('config/seasonal.json')
 def validate(config):
     if not isinstance(config, dict) or type(config.get('halloween')) is not bool:
         raise ValueError('halloween должен быть true или false.')
+    if 'winter' in config and type(config['winter']) is not bool:
+        raise ValueError('winter должен быть true или false.')
     until = config.get('until', '')
     if not isinstance(until, str):
         raise ValueError('Дата: ГГГГ-ММ-ДД или «-» для снятия срока.')
@@ -26,6 +28,11 @@ def load():
 def enabled():
     config = load()
     return config['halloween'] and (not config.get('until') or local_day().isoformat() <= config['until'])
+
+
+def winter_enabled():
+    # Existing deployments had this effect permanently on before the toggle existed.
+    return load().get('winter', True)
 
 
 def publish(config, baseline, update_id, git):
