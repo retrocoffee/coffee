@@ -1,6 +1,6 @@
 /* Winter snow and diffuse logo lighting from the approved v10 design. */
-.brand{position:relative;padding-top:48px;isolation:isolate}
-@media(max-width:600px){.brand{padding-top:44px}}
+.brand{position:relative;padding-top:53px;isolation:isolate}
+.santa-cap{overflow:visible;position:absolute;width:62px;height:44px;left:-9px;top:-29px;z-index:4;pointer-events:none;filter:drop-shadow(0 1px 1px #54221c38)}
 .winter-snow{position:fixed;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .snow-title-surface{display:block;position:relative}
 .settled-snow{position:absolute;overflow:visible;pointer-events:none;z-index:2;stroke:none;filter:drop-shadow(0 .7px .65px rgba(105,128,149,.22))}

@@ -1,8 +1,8 @@
 """Attach the approved winter effect only when enabled by the administrator."""
 import re
 
-STYLESHEET = '<link rel="stylesheet" href="./winter.css?v=20261116">'
-SCRIPT = '<script src="./winter-snow.js?v=20261116" defer></script>'
+STYLESHEET = '<link rel="stylesheet" href="./winter.css?v=flex1">'
+SCRIPT = '<script src="./winter-snow.js?v=flex1" defer></script>'
 BUTTON = '<button class="snow-logo-button" type="button" aria-label="Стряхнуть снег с логотипа и названия" title="Нажмите, чтобы стряхнуть снег">'
 MARK = r'<picture\b[^>]*\bclass="brand-mark"[^>]*>[\s\S]*?</picture>'
 

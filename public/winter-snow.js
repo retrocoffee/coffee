@@ -233,17 +233,85 @@
     if ((!cleared && elapsed < duration) || debris.length) schedule();
     else previous = null;
   }
-  const clearSnow = () => {
+  // Static inline SVG keeps the flexible tip and brim in the logo's coordinate system.
+  button.insertAdjacentHTML('afterbegin', `<svg class="santa-cap" viewBox="0 0 62 44" aria-hidden="true">
+<defs>
+<linearGradient id="velvet" x1="0" y1="0" x2=".28" y2="1">
+<stop stop-color="#760414"/><stop offset=".38" stop-color="#b01425"/><stop offset=".72" stop-color="#920316"/><stop offset="1" stop-color="#590517"/></linearGradient>
+<linearGradient id="fold"><stop stop-color="#ad1025"/><stop offset="1" stop-color="#570012"/></linearGradient>
+<pattern id="wool" width="2.4" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)">
+<path d="M.2 .3L1.2 2.4 2.2 .3" fill="none" stroke="#ffdada" stroke-width=".45" opacity=".19"/></pattern>
+<linearGradient id="trim" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".47" stop-color="#fffaf4"/><stop offset="1" stop-color="#dfd5d0"/></linearGradient>
+<radialGradient id="puff" cx=".35" cy=".29" r=".75"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fffaf6"/><stop offset="1" stop-color="#ded4ce"/></radialGradient>
+<path id="capshape" d="M-5 36Q-5 6 11 5C29 2 49 12 56 31L14 32L9 20Q2 26 -5 36Z"/>
+</defs>
+<g class="hat-base" style="transform-origin:35px 36px">
+<g class="hat-top" style="transform-origin:35px 30px"><use href="#capshape" fill="url(#velvet)"/>
+<path d="M9 20Q14 12 24 13Q14 14 15 29Z" fill="url(#fold)"/>
+<path d="M22 8Q39 9 49 23Q38 13 22 8" fill="#ed6971" opacity=".32"/>
+<use href="#capshape" fill="url(#wool)"/>
+<g class="pom" stroke="#d8cdc7" stroke-width=".45" style="transform-origin:-3px 29px;transform-box:view-box">
+<path d="M-3 29L-4 38" stroke="#900619" stroke-width="3" stroke-linecap="round"/>
+<circle fill="url(#puff)" cx="-4" cy="39" r="7.5"/></g></g><g stroke="#d8cdc7" stroke-width=".45">
+<path fill="url(#trim)" d="M12 32C12 23 58 23 58 32Q59 41 54 40Q35 30 16 40Q11 41 12 32Z"/>
+</g></g>
+</svg>`);
+  const pom = button.querySelector('.pom');
+  const cone = button.querySelector('.hat-top');
+  const outline = button.querySelector('#capshape');
+  const [fold,shine] = cone.querySelectorAll('path');
+  const wool = button.querySelector('#wool');
+  const rest = [outline,fold,shine].map(el=>el.getAttribute('d'));
+  let nextShake=0, hatFrame=0, hatTime=0, side=1;
+  let bend=0, speed=0, angle=0, omega=0, bob=0, spin=0;
+
+  function flex(now) {
+    let dt=Math.min(.06,Math.max(0,(now-hatTime)/1000));
+    hatTime=now;
+    // Elastic crown, hanging tip and pompom. Integrate with bounded time steps.
+    while(dt>0) {
+      const h=Math.min(dt,1/180);
+      dt-=h;
+      const acc=-320*bend-10*speed;
+      speed+=h*acc;
+      bend+=speed*h;
+      const angular=-95*Math.sin(angle)-5.8*omega-acc/32;
+      omega+=angular*h;
+      angle+=omega*h;
+      spin+=h*(-188*Math.sin(bob)-8*spin-(acc+24*angular)/10);
+      bob+=spin*h;
+    }
+    if(reduced.matches || Math.abs(bend)+Math.abs(speed)/18+Math.abs(angle)+Math.abs(omega)/10+Math.abs(bob)+Math.abs(spin)/14<.009) {
+      bend=speed=angle=omega=bob=spin=hatFrame=0;
+      [outline,fold,shine].forEach((el,i)=>el.setAttribute('d',rest[i]));
+      wool.setAttribute('patternTransform','rotate(-24)');
+      pom.removeAttribute('transform');
+      return;
+    }
+    const u=6*Math.tanh(bend/6), a=.52*Math.tanh(angle/.52);
+    const x=11+u, y=5-u*.14;
+    const dx=u+24*Math.sin(a)+15*(1-Math.cos(a));
+    const dy=15*Math.sin(a)+24*(Math.cos(a)-1)-u*.14;
+    // Keep both seams under the fixed brim. Bend the fabric towards the free end.
+    outline.setAttribute('d',`M${-5+dx} ${36+dy} Q${-5+u+4*a} ${6+dy*.35} ${x} ${y} C${29+u} ${2-u*.14} 49 12 56 31 L14 32 L${9+u*.58} 20 Q${2+dx*.7} ${26+dy*.58} ${-5+dx} ${36+dy}Z`);
+    fold.setAttribute('d',`M${9+u*.58} 20 Q${14+u} 12 ${24+u} 13 Q${14+u} 14 15 29Z`);
+    shine.setAttribute('d',`M${22+u} ${8-u*.14} Q${39+u*.6} 9 49 23 Q38 13 ${22+u} ${8-u*.14}`);
+    wool.setAttribute('patternTransform',`translate(${u*.55} 0) rotate(${-24+u})`);
+    pom.setAttribute('transform',`translate(${dx} ${dy}) rotate(${-30*Math.tanh(bob)})`);
+    hatFrame=requestAnimationFrame(flex);
+  }
+  function clearSnow(direction=side) {
+    if(!reduced.matches) {
+      side=-direction;
+      speed=Math.max(-120,Math.min(120,speed+105*direction));
+      omega=Math.max(-8,Math.min(8,omega-7*direction));
+      if(!hatFrame){hatTime=performance.now();hatFrame=requestAnimationFrame(flex);}
+    }
     if (cleared) return;
     cleared = true;
     flakes = [];
     const fill = Math.min(1, elapsed/duration);
     if (!reduced.matches) {
-      button.animate([
-        { transform:'translateX(0) rotate(0)' }, { transform:'translateX(-3px) rotate(-7deg)' },
-        { transform:'translateX(3px) rotate(7deg)' }, { transform:'translateX(-2px) rotate(-5deg)' },
-        { transform:'translateX(2px) rotate(4deg)' }, { transform:'translateX(0) rotate(0)' }
-      ], { duration:480, easing:'ease-in-out' });
       for (const surface of surfaces) {
         const box=surface.img.getBoundingClientRect();
         surface.cap.forEach((y,x) => {
@@ -258,7 +326,7 @@
     paint();schedule();
   };
   const onMotion = event => {
-    if (document.hidden || cleared) return;
+    if (document.hidden || performance.now() < nextShake) return;
     const valid=a=>a && [a.x,a.y,a.z].every(Number.isFinite);
     const now=performance.now();
     let vector;
@@ -281,7 +349,7 @@
     const reversed=!lastShakeVector || (vector.x*lastShakeVector.x+vector.y*lastShakeVector.y+vector.z*lastShakeVector.z)<0;
     if(force>9 && reversed && (!shakePeaks.length || now-shakePeaks[shakePeaks.length-1]>80)){
       shakePeaks.push(now);lastShakeVector={x:vector.x,y:vector.y,z:vector.z};
-      if(shakePeaks.length>=3) clearSnow();
+      if(shakePeaks.length>=3) { shakePeaks=[]; lastShakeVector=null; nextShake=now+800; clearSnow(-Math.sign(vector.x || vector.y || vector.z)); }
     }
   };
   const enableMotion = async () => {
